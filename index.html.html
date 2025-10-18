@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kartu Ulang Tahun — Elegant</title>
+  <style>
+    :root{
+      --bg:#fff8f9; --card:#fff; --text:#1b1b1f; --muted:#6b6b74; --accent:#d46b9b; --gold:#e8b86e;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;background:linear-gradient(180deg,var(--bg),#fff);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px;color:var(--text)}
+    .wrap{width:960px;max-width:100%;}
+    .card{background:var(--card);border-radius:20px;padding:36px;box-shadow:0 12px 40px rgba(17,17,23,.08);position:relative;overflow:hidden;border:1px solid rgba(0,0,0,0.04)}
+    .badge{position:absolute;right:18px;top:18px;background:linear-gradient(90deg,var(--accent),var(--gold));color:white;padding:8px 12px;border-radius:999px;font-weight:700;letter-spacing:0.6px}
+    header{display:flex;gap:20px;align-items:center}
+    .portrait{width:110px;height:110px;border-radius:14px;background:linear-gradient(135deg,var(--accent),#f9b3d1);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px;color:white;flex-shrink:0}
+    h1{margin:0;font-size:32px;letter-spacing:0.2px}
+    .subtitle{color:var(--muted);margin-top:6px}
+    .message{margin-top:20px;font-size:18px;line-height:1.6;color:var(--text)}
+    .footer{display:flex;align-items:center;gap:12px;margin-top:22px}
+    .small{color:var(--muted);font-size:13px}
+    .controls{position:absolute;left:18px;top:18px;display:flex;gap:8px}
+    button{background:transparent;border:1px solid rgba(0,0,0,0.06);padding:8px 12px;border-radius:10px;cursor:pointer}
+    button.primary{background:linear-gradient(90deg,var(--accent),var(--gold));color:#fff;border:none}
+    /* subtle confetti decorative shapes */
+    .decor{position:absolute;right:-80px;top:-60px;opacity:.14;transform:rotate(12deg)}
+    .modal{position:fixed;inset:0;background:rgba(5,8,13,0.45);display:none;align-items:center;justify-content:center;padding:20px}
+    .box{background:linear-gradient(180deg,#fff,#fff);padding:18px;border-radius:12px;max-width:720px;width:100%;box-shadow:0 14px 40px rgba(16,24,40,.2)}
+    label{display:block;margin-top:10px;font-size:13px;color:var(--muted)}
+    input[type=text],textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(16,24,40,0.06);background:transparent;color:var(--text);margin-top:6px}
+    textarea{min-height:120px}
+    .row{display:flex;gap:10px}
+    .hint{font-size:12px;color:var(--muted);margin-top:6px}
+    @media (max-width:700px){.card{padding:20px}.portrait{width:86px;height:86px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="card">
+      <div class="controls">
+        <button id="editBtn">Edit</button>
+        <button id="shareBtn">Salin Link</button>
+      </div>
+      <div class="badge">Happy Day</div>
+      <!-- decorative flower SVG -->
+      <svg class="decor" width="260" height="260" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg"><g opacity="0.9"><circle cx="100" cy="100" r="80" fill="#ffdfe8"/><circle cx="120" cy="80" r="50" fill="#ffe9d6"/></g></svg>
+
+      <header>
+        <div class="portrait" id="avatar">HB</div>
+        <div>
+          <h1 id="title">Selamat Ulang Tahun</h1>
+          <div class="subtitle" id="subtitle">Untuk kamu yang istimewa</div>
+          <div class="small" id="date">— <span id="dateText">17 Oktober 2025</span> —</div>
+        </div>
+      </header>
+
+      <div class="message" id="message">Semoga hari ini penuh senyum, kejutan manis, dan momen yang tak terlupakan. Terima kasih sudah menjadi kamu — semoga segala harapan dan impianmu menjadi nyata. 🎂✨</div>
+
+      <div class="footer">
+        <div class="small">Dari: <strong id="from">Temanmu</strong></div>
+        <div style="flex:1"></div>
+        <button class="primary" id="confettiBtn">🎉 Luncurkan Surprise</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal"><div class="box" id="box"></div></div>
+
+  <script>
+  // Elegant birthday card — single HTML file.
+  // Data stored in localStorage under 'elegant_bb_data'. Password protection for editor via SHA-256 hash at 'elegant_bb_pwd'.
+
+  const defaultData = {
+    title: 'Selamat Ulang Tahun',
+    subtitle: 'Untuk kamu yang istimewa',
+    date: new Date().toLocaleDateString('id-ID'),
+    message: 'Semoga hari ini penuh senyum, kejutan manis, dan momen yang tak terlupakan. Terima kasih sudah menjadi kamu — semoga segala harapan dan impianmu menjadi nyata. 🎂✨',
+    from: 'Temanmu',
+    avatar: 'HB',
+    music: ''
+  };
+  const storageKey = 'elegant_bb_data';
+  const pwdKey = 'elegant_bb_pwd';
+
+  async function sha256hex(str){ const enc=new TextEncoder().encode(str); const h=await crypto.subtle.digest('SHA-256',enc); return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+  function load(){ try{ return JSON.parse(localStorage.getItem(storageKey)) || {...defaultData}; }catch(e){ return {...defaultData}; }}
+  function save(d){ localStorage.setItem(storageKey, JSON.stringify(d)); render(); }
+
+  function render(){ const d=load(); document.getElementById('title').textContent=d.title; document.getElementById('subtitle').textContent=d.subtitle; document.getElementById('dateText').textContent=d.date; document.getElementById('message').textContent=d.message; document.getElementById('from').textContent=d.from; document.getElementById('avatar').textContent=(d.avatar||'HB').slice(0,3).toUpperCase(); if(d.music) audio.src=d.music; }
+
+  // Modal helpers
+  const modal=document.getElementById('modal'); const box=document.getElementById('box');
+  function open(html){ box.innerHTML=html; modal.style.display='flex'; }
+  function close(){ modal.style.display='none'; }
+  modal.addEventListener('click', (e)=>{ if(e.target===modal) close(); });
+
+  document.getElementById('editBtn').addEventListener('click', async ()=>{
+    const existing = localStorage.getItem(pwdKey);
+    if(!existing){
+      open(`
+        <h3>Buat password untuk mengunci editor</h3>
+        <label>Password baru<input id="p1" type="password"></label>
+        <label>Ulangi<input id="p2" type="password"></label>
+        <div style="margin-top:12px"><button id="create" class="primary">Buat & Edit</button> <button id="cancel">Batal</button></div>
+      `);
+      document.getElementById('cancel').onclick=close;
+      document.getElementById('create').onclick=async ()=>{ const a=document.getElementById('p1').value; const b=document.getElementById('p2').value; if(!a||a!==b){ alert('Password kosong atau tidak cocok'); return; } localStorage.setItem(pwdKey, await sha256hex(a)); close(); openEditor(); };
+    } else {
+      open(`<h3>Masukkan password untuk edit</h3><label>Password<input id="p" type="password"></label><div style="margin-top:12px"><button id="ok" class="primary">Masuk</button> <button id="cancel2">Batal</button></div>`);
+      document.getElementById('cancel2').onclick=close;
+      document.getElementById('ok').onclick=async ()=>{ const v=document.getElementById('p').value; if(await sha256hex(v)===localStorage.getItem(pwdKey)){ close(); openEditor(); } else alert('Password salah'); };
+    }
+  });
+
+  function openEditor(){ const d=load(); open(`
+    <h3>Edit Kartu</h3>
+    <label>Judul<input id="t" type="text" value="${escape(d.title)}"></label>
+    <label>Sub-judul<input id="s" type="text" value="${escape(d.subtitle)}"></label>
+    <label>Tanggal<input id="dt" type="text" value="${escape(d.date)}"></label>
+    <label>Pesan<textarea id="m">${escape(d.message)}</textarea></label>
+    <label>Dari<input id="f" type="text" value="${escape(d.from)}"></label>
+    <label>Avatar (2-3 huruf)<input id="av" type="text" value="${escape(d.avatar)}"></label>
+    <label>Musik (URL mp3)<input id="mu" type="text" value="${escape(d.music)}"></label>
+    <div style="margin-top:12px;display:flex;gap:8px"><button id="save" class="primary">Simpan</button><button id="closeBtn">Tutup</button><button id="chg">Ganti Password</button></div>
+    <div class="hint">Gunakan tombol "Salin Link" untuk mengirim alamat file jika kamu sudah meng-host ke GitHub Pages atau Netlify. Gunakan "Export" jika ingin memindahkan ke perangkat lain.</div>
+    <div style="margin-top:10px;display:flex;gap:8px"><button id="exp">Export Backup</button><button id="imp">Impor Backup</button></div>
+  `);
+
+    document.getElementById('closeBtn').onclick=close;
+    document.getElementById('save').onclick=()=>{ const nd={ title: document.getElementById('t').value, subtitle: document.getElementById('s').value, date: document.getElementById('dt').value, message: document.getElementById('m').value, from: document.getElementById('f').value, avatar: document.getElementById('av').value.slice(0,3).toUpperCase(), music: document.getElementById('mu').value}; save(nd); close(); };
+    document.getElementById('chg').onclick=()=>{ open(`<h3>Ganti Password</h3><label>Password lama<input id="old" type="password"></label><label>Password baru<input id="nn" type="password"></label><label>Ulangi<input id="nn2" type="password"></label><div style="margin-top:12px"><button id="do" class="primary">Ganti</button><button id="cc">Batal</button></div>`); document.getElementById('cc').onclick=()=>{close(); openEditor();}; document.getElementById('do').onclick=async ()=>{ const ov=document.getElementById('old').value; if(await sha256hex(ov)!==localStorage.getItem(pwdKey)){ alert('Password lama salah'); return; } const a=document.getElementById('nn').value; const b=document.getElementById('nn2').value; if(!a||a!==b){ alert('Password baru kosong atau tidak cocok'); return; } localStorage.setItem(pwdKey, await sha256hex(a)); alert('Password diubah'); close(); openEditor(); }; };
+
+    document.getElementById('exp').onclick=()=>{ const s=btoa(JSON.stringify(load())); const blob=new Blob([s],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='elegant_bb_backup.txt'; a.click(); };
+    document.getElementById('imp').onclick=()=>{ const txt=prompt('Tempel string backup:'); if(!txt) return; try{ const j=JSON.parse(atob(txt)); save(j); alert('Backup berhasil diimpor'); close(); }catch(e){ alert('Backup tidak valid'); } };
+  }
+
+  function escape(s){ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\"','&quot;'); }
+
+  // Confetti (simple) — uses small circles falling
+  const confBtn=document.getElementById('confettiBtn');
+  confBtn.addEventListener('click', ()=>{ launch(); });
+  function launch(){ const el=document.createElement('div'); el.style.position='fixed'; el.style.inset='0'; el.style.pointerEvents='none'; document.body.appendChild(el); for(let i=0;i<100;i++){ const c=document.createElement('div'); c.style.position='absolute'; const size=6+Math.random()*10; c.style.width=size+'px'; c.style.height=size+'px'; c.style.borderRadius='50%'; c.style.left=Math.random()*100+'%'; c.style.top='-10%'; c.style.opacity='0.95'; c.style.transform='translateY(0)'; c.style.background=['#d46b9b','#f7c07a','#8bd3c7','#c7a0e8'][Math.floor(Math.random()*4)]; c.style.transition='transform 2.8s cubic-bezier(.2,.8,.2,1), opacity 3s'; el.appendChild(c); setTimeout(()=>{ c.style.transform='translateY(120vh) rotate('+ (Math.random()*720-360) +'deg)'; c.style.opacity='0.9'; }, 20+i*8); setTimeout(()=>c.remove(), 3500); }
+    setTimeout(()=>el.remove(), 3800);
+  }
+
+  // Music controls (hidden) — if music exists, user can play by clicking anywhere
+  const audio=new Audio(); audio.loop=true; document.getElementById('card').addEventListener('dblclick', ()=>{ if(!audio.src) return; if(audio.paused) audio.play().catch(()=>{}); else audio.pause(); });
+
+  // Share button copies how-to instructions or placeholder
+  document.getElementById('shareBtn').addEventListener('click', ()=>{
+    const txt = 'Cara pakai: simpan file HTML ini, lalu buka di browser. Atau host di GitHub Pages/Netlify untuk dapatkan link. Jika mau aku bantu hosting gratis, bilang ya ke aku.';
+    navigator.clipboard.writeText(txt).then(()=> alert('Instruksi disalin. Kalau mau, aku bantu host link juga.'));
+  });
+
+  // initial render
+  render();
+  </script>
+</body>
+</html>
